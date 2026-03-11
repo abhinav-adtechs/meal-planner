@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Meal Planner 🍳
 
-## Getting Started
+A mobile-first meal planning app for the cook to plan meals, manage ingredients, check kitchen stock, and generate WhatsApp-ready Instamart order prompts.
 
-First, run the development server:
+## Flow
+
+```
+What to eat → How many folks (Veg + Non-Veg) → What's in kitchen → Generate Prompt → WhatsApp
+```
+
+## Pages
+
+| Route | Description |
+|-------|-------------|
+| `/` | Home — calendar view + 4 CTAs |
+| `/plan/new` | Multi-step meal planning wizard |
+| `/history` | Past orders list |
+| `/history/[id]` | Order detail + re-send prompt |
+| `/manage/ingredients` | CRUD ingredients |
+| `/manage/dishes` | CRUD dishes + ingredient linkage |
+
+## Setup
+
+### 1. Clone & Install
+
+```bash
+git clone https://github.com/abhinav-adtechs/meal-planner.git
+cd meal-planner
+npm install
+npm install --save-dev ts-node
+```
+
+### 2. Create Supabase Project
+
+1. Go to [supabase.com](https://supabase.com) and create a free project
+2. Go to **Settings → Database → Connection string**
+3. Copy the **Transaction pooler** URL (for `DATABASE_URL`) and **Direct connection** URL (for `DIRECT_URL`)
+
+### 3. Set Environment Variables
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```env
+DATABASE_URL="postgresql://postgres.[ref]:[pw]@aws-0-[region].pooler.supabase.com:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://postgres.[ref]:[pw]@aws-0-[region].pooler.supabase.com:5432/postgres"
+NEXT_PUBLIC_WHATSAPP_NUMBER="91XXXXXXXXXX"  # Your WhatsApp number with country code
+```
+
+### 4. Set Up Database
+
+```bash
+# Push schema to Supabase
+npm run db:push
+
+# Seed with dishes and ingredients
+npx prisma db seed
+```
+
+### 5. Run Locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploying to Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push to GitHub
+2. Import project at [vercel.com](https://vercel.com)
+3. Add environment variables:
+   - `DATABASE_URL` (from Supabase)
+   - `DIRECT_URL` (from Supabase)
+   - `NEXT_PUBLIC_WHATSAPP_NUMBER` (your number)
+4. Deploy!
 
-## Learn More
+## Order Logic
 
-To learn more about Next.js, take a look at the following resources:
+- **Order days:** Monday (Mon–Wed batch) and Thursday (Thu–Sat batch)
+- The app auto-detects which batch to plan for based on today's date
+- Ingredient quantities are calculated per-person from dish recipes
+- Cook marks items already in kitchen to exclude from order
+- General items (tea, oil, etc.) are always included in the order
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Next.js 14** (App Router) + TypeScript
+- **Prisma** ORM + **Supabase** PostgreSQL
+- **Tailwind CSS** (mobile-first)
+- **WhatsApp** via `wa.me` deep link
 
-## Deploy on Vercel
+## Adding Your WhatsApp Number
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Update `NEXT_PUBLIC_WHATSAPP_NUMBER` in `.env` (and Vercel environment variables) with your number in format: `919XXXXXXXXX` (country code + number, no + or spaces).

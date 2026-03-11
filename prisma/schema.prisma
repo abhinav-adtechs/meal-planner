@@ -1,0 +1,123 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Ingredient {
+  id           String   @id @default(cuid())
+  name_en      String
+  name_hi      String
+  name_hi_roman String
+  image_url    String?
+  category     String   // vegetables, dairy, spices, grains, proteins, beverages, condiments, other
+  default_unit String   // kg, g, pieces, liters, ml, tbsp, tsp
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  dish_ingredients  DishIngredient[]
+  kitchen_items     KitchenItem[]
+  general_order_items GeneralOrderItem[]
+}
+
+model Dish {
+  id           String   @id @default(cuid())
+  name_en      String
+  name_hi      String
+  name_hi_roman String
+  image_url    String?
+  is_veg       Boolean  @default(true)
+  category     String   // breakfast, lunch, dinner, snack
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  ingredients  DishIngredient[]
+  meal_days    MealPlanDayDish[]
+}
+
+model DishIngredient {
+  id                  String     @id @default(cuid())
+  dish                Dish       @relation(fields: [dish_id], references: [id], onDelete: Cascade)
+  dish_id             String
+  ingredient          Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
+  ingredient_id       String
+  quantity_per_person Float
+  unit                String
+
+  @@unique([dish_id, ingredient_id])
+}
+
+model MealPlan {
+  id           String    @id @default(cuid())
+  batch_start  DateTime  // The Monday or Thursday date
+  batch_type   String    // MON_BATCH (Mon-Wed) or THU_BATCH (Thu-Sat)
+  status       String    @default("DRAFT") // DRAFT, COMPLETED
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  days         MealPlanDay[]
+  prompt       OrderPrompt?
+}
+
+model MealPlanDay {
+  id          String   @id @default(cuid())
+  meal_plan   MealPlan @relation(fields: [meal_plan_id], references: [id], onDelete: Cascade)
+  meal_plan_id String
+  date        DateTime
+  day_of_week String   // monday, tuesday, etc.
+  is_full_veg Boolean  @default(false)
+  num_veg     Int      @default(0)
+  num_nonveg  Int      @default(0)
+
+  dishes      MealPlanDayDish[]
+  kitchen_items KitchenItem[]
+}
+
+model MealPlanDayDish {
+  id              String      @id @default(cuid())
+  meal_plan_day   MealPlanDay @relation(fields: [meal_plan_day_id], references: [id], onDelete: Cascade)
+  meal_plan_day_id String
+  dish            Dish        @relation(fields: [dish_id], references: [id], onDelete: Cascade)
+  dish_id         String
+
+  @@unique([meal_plan_day_id, dish_id])
+}
+
+model KitchenItem {
+  id              String      @id @default(cuid())
+  meal_plan_day   MealPlanDay @relation(fields: [meal_plan_day_id], references: [id], onDelete: Cascade)
+  meal_plan_day_id String
+  ingredient      Ingredient  @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
+  ingredient_id   String
+  is_available    Boolean     @default(false) // cook marks this as available in kitchen
+
+  @@unique([meal_plan_day_id, ingredient_id])
+}
+
+model GeneralOrderItem {
+  id            String     @id @default(cuid())
+  ingredient    Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
+  ingredient_id String     @unique
+  quantity      Float
+  unit          String
+  is_active     Boolean    @default(true) // always add to order unless disabled
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+}
+
+model OrderPrompt {
+  id          String   @id @default(cuid())
+  meal_plan   MealPlan @relation(fields: [meal_plan_id], references: [id], onDelete: Cascade)
+  meal_plan_id String  @unique
+  prompt_text String   @db.Text
+  items_json  String   @db.Text // JSON array of ordered items
+  created_at  DateTime @default(now())
+  sent_at     DateTime?
+}
